@@ -34,6 +34,7 @@ import io.netty.util.concurrent.Future;
 import io.netty.util.concurrent.Promise;
 import java.time.Duration;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import org.junit.AfterClass;
 import org.junit.Before;
 import org.junit.BeforeClass;
@@ -297,5 +298,19 @@ public class HttpOrHttp2ChannelPoolTest {
         
         // Assert the returned future completes (within the test timeout)
         acquireFuture.await();
+    }
+
+    @Test(timeout = 5_000)
+    public void acquire_whenDelegateAcquireAlreadyFailedOnEventLoop_failsAcquireWithCause() throws Exception {
+        // A future that has already failed on the pool's event loop runs listeners inline when they are added, so the
+        // protocol initialization fails before acquire0 returns.
+        RuntimeException connectFailure = new RuntimeException("Connection refused");
+        Future<Channel> failedDelegateAcquire = eventLoopGroup.next().newFailedFuture(connectFailure);
+        when(mockDelegatePool.acquire()).thenReturn(failedDelegateAcquire);
+
+        Future<Channel> acquireFuture = httpOrHttp2ChannelPool.acquire();
+
+        assertThat(acquireFuture.await(1, TimeUnit.SECONDS)).isTrue();
+        assertThat(acquireFuture.cause()).isSameAs(connectFailure);
     }
 }

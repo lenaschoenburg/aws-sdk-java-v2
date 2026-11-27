@@ -1,0 +1,6 @@
+{
+    "type": "bugfix",
+    "category": "Netty NIO HTTP Client",
+    "description": "Fixed a race where a request on a client that had not yet connected could wait until `connectionAcquisitionTimeout` (10 seconds by default) and fail with an acquire timeout, instead of failing at once with the connection error, for example when the endpoint refused connections.",
+    "contributor": "lenaschoenburg"
+}

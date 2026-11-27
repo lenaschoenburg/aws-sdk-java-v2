@@ -87,9 +87,7 @@ public class HttpOrHttp2ChannelPool implements SdkChannelPool {
             protocolImpl.acquire(promise);
             return;
         }
-        if (!protocolImplPromiseInitializationStarted) {
-            initializeProtocol();
-        }
+        // Listen before initializing: initializeProtocol() can fail inline and replace protocolImplPromise before it returns.
         protocolImplPromise.addListener((GenericFutureListener<Future<ChannelPool>>) future -> {
             if (future.isSuccess()) {
                 future.getNow().acquire(promise);
@@ -98,6 +96,9 @@ public class HttpOrHttp2ChannelPool implements SdkChannelPool {
                 promise.setFailure(future.cause());
             }
         });
+        if (!protocolImplPromiseInitializationStarted) {
+            initializeProtocol();
+        }
     }
 
     /**
